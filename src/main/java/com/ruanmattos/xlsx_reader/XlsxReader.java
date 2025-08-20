@@ -22,7 +22,7 @@ import java.util.List;
  * @author Ruan Pereira Mattos
  * Class created only to be able to read Google Sheet "Atividade_Tecnica_Java_DB.xlsx" from Usig Group recruitment
  */
-public class Main {
+public class XlsxReader {
 
     /**
      * Main constructor that receive file from public static void main(Stirng[] args) and then pass the file to these functions:
@@ -39,14 +39,104 @@ public class Main {
      * @throws IOException  Exceptions that can be generated inside all the functions above when trying to read the sheets
      * @throws SQLException Exception that can be generated inside all the functions above when trying to insert sheets information into mysql
      */
-    public Main(File file) throws IOException, SQLException {
+    public XlsxReader(File file) throws IOException, SQLException {
         System.out.println(file.getName());
-        //File file = new File(this.getClass().getResource("/Atividade_Tecnica_Java_DB.xlsx").getFile());
-        //readGsonCargo();
+        createAndConfiDatabase();
         readSheetCargo(file);
         readSheetVencimentos(file);
         readSheetCargoVencimentos(file);
         readSheetPessoas(file);
+    }
+
+    /**
+     * Função criada para criar os bancos de dados para esse recrutamento
+     * <p>
+     * Tabelas:
+     * <p>
+     * 1 - Cargo
+     * <p>
+     * 2 - Pessoa
+     * <p>
+     * 3 - Vencimentos
+     * <p>
+     * 4 - Cargo Vencimentos
+     * <p>
+     * 5 - Pessoa Salario Consolidado
+     *
+     * @throws SQLException
+     */
+    private void createAndConfiDatabase() throws SQLException {
+        MySQL mySQL = new MySQL("admin", "admin");
+        mySQL.use("esig_group_recrutamento_one");
+        String sql = """
+                create table if not exists cargo(
+                	id int not null auto_increment,
+                    nome varchar(255) not null,
+                    primary key (id));
+                """;
+        Statement st = mySQL.connection.createStatement();
+        int executeUpdate = st.executeUpdate(sql);
+        if (executeUpdate == 0)
+            System.out.println("Database created");
+        sql = """
+                create table pessoa(
+                    id int not null auto_increment,
+                    nome varchar(255) not null,
+                    cidade varchar(255) not null,
+                    email varchar(255) not null,
+                    cep char(9) not null,
+                    endereco varchar(255) not null,
+                    pais varchar(255) not null,
+                    usuario varchar(255) not null,
+                    telefone varchar(255) not null,
+                    data_nascimento date not null,
+                    cargo_id int not null,
+                    primary key (id),
+                    foreign key (cargo_id) references cargo (id));
+                """;
+        st = mySQL.connection.createStatement();
+        executeUpdate = st.executeUpdate(sql);
+        if (executeUpdate == 0)
+            System.out.println("Database created");
+        sql = """
+                create table vencimentos(
+                    id int not null auto_increment,
+                    descricao varchar(255) not null,
+                    valor int not null,
+                    tipo enum("DEBITO", "CREDITO"),
+                    primary key (id));
+                """;
+        st = mySQL.connection.createStatement();
+        executeUpdate = st.executeUpdate(sql);
+        if (executeUpdate == 0)
+            System.out.println("Database created");
+        sql = """
+                create table cargo_vencimentos(
+                    id int not null auto_increment,
+                    cargo_id int not null,
+                    vencimento_id int not null,
+                    primary key (id),
+                    foreign key (cargo_id) references cargo (id),
+                    foreign key (vencimento_id) references vencimentos (id));
+                """;
+        st = mySQL.connection.createStatement();
+        executeUpdate = st.executeUpdate(sql);
+        if (executeUpdate == 0)
+            System.out.println("Database created");
+        sql = """
+                create table pessoa_salario_consolidado(
+                    id int not null auto_increment,
+                    pessoa_id int not null,
+                    nome_pessoa varchar(255) not null,
+                    nome_cargo varchar(255) not null,
+                    salario int not null,
+                    primary key (id),
+                    foreign key (pessoa_id) references pessoa(id));
+                """;
+        st = mySQL.connection.createStatement();
+        executeUpdate = st.executeUpdate(sql);
+        if (executeUpdate == 0)
+            System.out.println("Database created");
     }
 
     /**
@@ -180,8 +270,6 @@ public class Main {
             currentLine++;
         }
 
-        /*
-         */
         currentLine = 0;
         for (int i = 0; i < pessoaList.size(); i++) {
             if (currentLine == i)
@@ -494,7 +582,7 @@ public class Main {
         System.out.println(i);
         if (i == JFileChooser.APPROVE_OPTION) {
             File file = jfc.getSelectedFile();
-            new Main(file);
+            new XlsxReader(file);
         }
     }
 
