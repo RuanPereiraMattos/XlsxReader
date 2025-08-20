@@ -1,3 +1,3 @@
 Manifest-Version: 1.0
-Main-Class: com.ruanmattos.xlsx_reader.Main
+Main-Class: com.ruanmattos.xlsx_reader.XlsxReader
 
